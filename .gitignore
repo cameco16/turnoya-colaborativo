@@ -1,0 +1,12 @@
+# Archivos del sistema operativo
+Thumbs.db
+.DS_Store
+
+# Configuración del editor
+.vscode/
+.idea/
+
+# Registros, claves y notas personales
+*.log
+.env
+notas-locales.txt
