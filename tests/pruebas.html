@@ -1,0 +1,64 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Pruebas de TurnoYa</title>
+<style>body{font:15px Consolas,monospace;margin:24px}iframe{width:1px;height:1px;border:0;opacity:0}.mal{color:#b00020}.bien{color:#0a6b2d}</style>
+<!-- Ejecutar desde la raíz: python -m http.server  y abrir /tests/pruebas.html -->
+<h1>Pruebas de regresión de TurnoYa</h1>
+<div id="salida">Ejecutando...</div>
+<iframe id="f"></iframe>
+<script>
+const marco = document.getElementById('f');
+const casos = [];
+const cargar = (url) => new Promise((ok) => { marco.onload = () => ok(marco.contentDocument); marco.src = `../${url}?t=${Math.random()}`; });
+const navegar = (accion) => new Promise((ok) => { marco.onload = () => ok(marco.contentDocument); accion(); });
+const comprobar = (nombre, ok) => casos.push([nombre, Boolean(ok)]);
+const textos = (d) => [...d.querySelectorAll('dd')].map((x) => x.textContent).join('|');
+const escribir = (campo, valor) => { campo.value = valor; campo.dispatchEvent(new Event('input')); };
+
+(async () => {
+  localStorage.clear();
+  let d = await cargar('resumen.html');
+  comprobar('Resumen vacío: enlaza lo que falta y no deja confirmar',
+    d.querySelectorAll('dd a').length === 6 && !d.querySelector('a[href="confirmacion.html"]'));
+
+  for (const [pagina, selector, clave, valor] of [
+    ['servicios.html', 'input[value=combo]', 'servicio', 'combo'],
+    ['barberos.html', 'input[value=jhon]', 'barbero', 'jhon'],
+    ['agenda.html', 'input[name=hora][value="09:30"]', 'hora', '09:30'],
+  ]) {
+    d = await cargar(pagina);
+    d.querySelector(selector).checked = true;
+    await navegar(() => d.querySelector('button[type=submit]').click());
+    comprobar(`${pagina}: guarda la elección`, localStorage.getItem(`turnoya.${clave}`) === valor);
+    d = await cargar(pagina);
+    comprobar(`${pagina}: recupera la elección`, d.querySelector(selector).checked);
+  }
+  comprobar('agenda.html: guarda también el día', localStorage.getItem('turnoya.dia') === '12');
+
+  d = await cargar('datos.html');
+  let nombre = d.getElementById('nombre');
+  let celular = d.getElementById('celular');
+  escribir(nombre, '   '); escribir(celular, '123');
+  comprobar('datos.html: rechaza nombre en blanco y celular corto', !nombre.validity.valid && !celular.validity.valid);
+  escribir(nombre, '  Ana Ruiz '); escribir(celular, '3001234567');
+  await navegar(() => d.querySelector('button[type=submit]').click());
+  d = marco.contentDocument;
+  comprobar('Resumen completo con los datos elegidos',
+    textos(d) === 'Corte + barba|Jhon Mena|Jueves 12 de noviembre|09:30|$28.000|Ana Ruiz'
+    && d.querySelector('a[href="confirmacion.html"]'));
+  d = await cargar('datos.html');
+  comprobar('datos.html: recupera los datos guardados', d.getElementById('nombre').value === 'Ana Ruiz');
+
+  localStorage.setItem('turnoya.cliente', '{dañado');
+  d = await cargar('resumen.html');
+  comprobar('Resumen con un dato dañado: sigue funcionando y pide el nombre',
+    textos(d).startsWith('Corte + barba') && textos(d).endsWith('Falta elegir: nombre'));
+
+  localStorage.clear();
+  const bien = casos.filter(([, ok]) => ok).length;
+  document.getElementById('salida').innerHTML = casos.map(([n, ok]) =>
+    `<div class="${ok ? 'bien' : 'mal'}">${ok ? 'OK   ' : 'FALLA'} ${n}</div>`).join('')
+    + `<p><b>${bien} de ${casos.length} pruebas correctas</b></p>`;
+  document.title = `FIN ${bien}/${casos.length}`;
+})();
+</script>
