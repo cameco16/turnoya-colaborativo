@@ -5,3 +5,10 @@ Plataforma web de agendamiento de citas para barberías de barrio, hecha en HTML
 Para probarlo, abra `index.html` en el navegador.
 
 Las historias de usuario están en [docs/historias-de-usuario.md](docs/historias-de-usuario.md).
+
+## Reingeniería (tarea 6)
+
+El código de `js/` se refactorizó sin cambiar el uso de la aplicación.
+
+- Pruebas: ejecute `python -m http.server` y abra `/tests/pruebas.html`.
+- Métricas: `node tools/medir.cjs js`.
